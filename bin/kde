@@ -16,14 +16,14 @@ graph="gwenview okular gimp"
 apps="$system $utils $multi $graph $games"
 
 case $what in
-  plasma-desktop|plasma-meta|plasma) sddm=1; packages="sddm $what"  ;;
+  plasma-desktop|plasma-meta|plasma) plasmalogin=1; packages="plasma-login-manager $what"  ;;
   apps) packages="$apps";;
      *) packages="$what" ;;
 esac
 
 run sudo pacman -S --noconfirm --needed $packages
 
-[ ! -z "$sddm" ] && run sudo systemctl enable sddm
+[ ! -z "$plasmalogin" ] && run sudo systemctl enable plasmalogin
 
 exit 0
 
