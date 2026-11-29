@@ -111,14 +111,13 @@ if [ $? -eq 0 ] ; then
 fi
 
 # get local timezone
-tz_ipapi="https://ipapi.co/timezone"
-tz_local=$(curl --fail -s $tz_ipapi)
-[ -z $tz_local ] && { echo "Cannot obtain time zone from $tz_ipapi"; exit -1; }
+tz_local=$(curl -fsS https://ipinfo.io | jq -er '.timezone'   ) ||\
+tz_local=$(curl -fsS https://ipwho.is  | jq -er '.timezone.id') ||\
+  { echo "Cannot get time zone from https://ipinfo.io, https://ipwho.is"; exit -1; }
 
 # get local country
-ifconfig_co="ifconfig.co/country-iso"
-country=$(curl -4 --fail -s $ifconfig_co)
-[ -z $country ] && { echo "Cannot obtain country from $ifconfig_co"; exit -1; }
+country=$(curl -4 -fsS ifconfig.co/country-iso)
+[ -z $country ] && { echo "Cannot obtain country from ifconfig.co/country-iso"; exit -1; }
 
 # set passwords if needed
 [ -z $pass ] && { echo "Password is not passed, set password for user '$user' manually"; set_password; }
