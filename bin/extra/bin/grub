@@ -1,0 +1,25 @@
+#!/bin/bash
+
+rel_file="/etc/os-release"
+
+getAttribute()
+{
+  cat $1 | grep -E "$2" | sed -e "s/$2//g" -e 's/"//g'
+}
+
+run()
+{
+  echo "Run '$@'"; $@; [ $? -ne 0 ] && { echo "Cannot run '$@'";  exit 1; }
+}
+
+[ -z $1 ] && { x="-x"; msg="Disable"; } || { x="+x"; msg="Enable"; }
+
+case $(getAttribute $rel_file '^NAME=') in
+  "Arch Linux") echo "$msg efi bootnext"
+                run sudo chmod $x /etc/grub.d/31_efi_bootnext
+                run sudo grub-mkconfig -o /boot/grub/grub.cfg ;;
+  *) echo "Unknown Linux version: $os_name"; exit 1 ;;
+esac
+
+exit 0
+
