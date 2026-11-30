@@ -140,8 +140,13 @@ else
    grub_cfg="/boot/grub/grub.cfg"
 fi
 
-echo "Install grub and configure grub"
+echo "Install grub"
 run grub-install --efi-directory=/efi --boot-directory=$boot_dir --bootloader-id=$boot_id $removable
+if [ -f /etc/grub.d/31_efi_bootnext ] ; then
+   echo "Disable efi bootnext"
+   run chmod -x /etc/grub.d/31_efi_bootnext
+fi
+echo "Configure grub"
 run grub-mkconfig -o $grub_cfg
 
 if [ ! -z $crypt_dev ] ; then
