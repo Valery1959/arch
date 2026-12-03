@@ -45,8 +45,17 @@ host=$2; [ -z $host ] && { usage; exit -1; }
 user=$3; [ -z $user ] && { usage; exit -1; }
 pass=$4
 
-# set up size of root partition
-typeset -i rsize=$5; [ $rsize -ne 0 ] && rs="+${rsize}G" || rs="-${rsize}"
+# set up size and type of root partition
+rsize=$5; [ -z $rsize ] && rsize=0
+
+# format size:type, by default type is btrfs
+rtype=${rsize#*:}; rsize=${rsize%:*}; [[ $rtype == $rsize ]] && rtype=btrfs
+
+# type of root partition should be btrfs or ext4
+[[ $rtype =~ btrfs|ext4 ]] || { echo "Unknown file system type: $rtype"; exit -1; }
+
+#typeset -i rsize=$5; [ $rsize -ne 0 ] && rs="+${rsize}G" || rs="-${rsize}"
+[ $rsize -ne 0 ] && rs="+${rsize}G" || rs="-${rsize}"
 
 # set up optional extra partition with name passed, if size of root partition is passed
 extra=$6; [ $extra ] && [ $rsize -eq 0 ] && { echo "To create extra partition, you should pass size of root partition"; exit 1; }
@@ -165,7 +174,7 @@ check_partition()
 if [ $dzap ] ; then
    echo "Disk $disk will be partitioned as follows"
    echo " EFI: $par1 : vfat"
-   echo "ROOT: $par2 : btrfs"
+   echo "ROOT: $par2 : $rtype"
    if [ $extra ] ; then
        echo "$extra: $par3 : ext4"
    fi
@@ -175,7 +184,7 @@ else
    if [ $extra ] ; then
       run check_partition $disk ${devn}${p}${extra_part} $par3
    fi
-   echo "$par2 will be formatted as btrfs partition"
+   echo "$par2 will be formatted as $rtype partition"
    echo "$par1 will be mounted as /efi partition"
    if [ $extra ] ; then
       echo "$par3 will be mounted as /$extra partition"
@@ -227,33 +236,38 @@ else
    mdev="$par2"
 fi
 
-run mkfs.btrfs -L "$boot_id" -f $mdev
+if [ $rtype = btrfs ] ; then
+   run mkfs.btrfs -L "$boot_id" -f $mdev
 
-run mount $mdev /mnt
-run btrfs subvolume create /mnt/@
-run btrfs subvolume create /mnt/@home
-run btrfs subvolume create /mnt/@log
-run btrfs subvolume create /mnt/@tmp
-run btrfs subvolume create /mnt/@spool
-run btrfs subvolume create /mnt/@cache
-run btrfs subvolume create /mnt/@libvirt
+   run mount $mdev /mnt
+   run btrfs subvolume create /mnt/@
+   run btrfs subvolume create /mnt/@home
+   run btrfs subvolume create /mnt/@log
+   run btrfs subvolume create /mnt/@tmp
+   run btrfs subvolume create /mnt/@spool
+   run btrfs subvolume create /mnt/@cache
+   run btrfs subvolume create /mnt/@libvirt
 
-run umount /mnt
+   run umount /mnt
 
-if [ ! -z $p ] ; then # nvme device
-   #mo="rw,noatime,compress-force=zstd:1,space_cache=v2"
-   mo="compress=zstd:1"
+   if [ ! -z $p ] ; then # nvme device
+      #mo="rw,noatime,compress-force=zstd:1,space_cache=v2"
+      mo="compress=zstd:1"
+   else
+      mo="compress=zstd"
+   fi
+
+   run mount    -o ${mo},subvol=@          $mdev /mnt
+   run mount -m -o ${mo},subvol=@home      $mdev /mnt/home
+   run mount -m -o ${mo},subvol=@log       $mdev /mnt/var/log
+   run mount -m -o ${mo},subvol=@tmp       $mdev /mnt/var/tmp
+   run mount -m -o ${mo},subvol=@cache     $mdev /mnt/var/cache
+   run mount -m -o ${mo},subvol=@spool     $mdev /mnt/var/spool
+   run mount -m -o ${mo},subvol=@libvirt   $mdev /mnt/var/lib/libvirt
 else
-   mo="compress=zstd"
+   run mkfs.ext4 -L "$boot_id" -f $mdev
+   run mount $mdev /mnt
 fi
-
-run mount    -o ${mo},subvol=@          $mdev /mnt
-run mount -m -o ${mo},subvol=@home      $mdev /mnt/home
-run mount -m -o ${mo},subvol=@log       $mdev /mnt/var/log
-run mount -m -o ${mo},subvol=@tmp       $mdev /mnt/var/tmp
-run mount -m -o ${mo},subvol=@cache     $mdev /mnt/var/cache
-run mount -m -o ${mo},subvol=@spool     $mdev /mnt/var/spool
-run mount -m -o ${mo},subvol=@libvirt   $mdev /mnt/var/lib/libvirt
 
 #run mount -m $par1 /mnt/boot/efi
 run mount -m $par1 /mnt/efi
