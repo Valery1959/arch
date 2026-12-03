@@ -265,7 +265,7 @@ if [ $rtype = btrfs ] ; then
    run mount -m -o ${mo},subvol=@spool     $mdev /mnt/var/spool
    run mount -m -o ${mo},subvol=@libvirt   $mdev /mnt/var/lib/libvirt
 else
-   run mkfs.ext4 -L "$boot_id" -f $mdev
+   run mkfs.ext4 -L "$boot_id" -F $mdev
    run mount $mdev /mnt
 fi
 
