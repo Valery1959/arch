@@ -158,12 +158,11 @@ if show_sshfs_remote_process > /dev/null ; then
    sshfs_remote_process=1
 else
    # remote dir should exist and should be empty
-   pdir=$(rcmd dirname $rdir)
-   rcmd "test -d $pdir && test -w $pdir" || dir_error $pdir $host
-
    if rcmd "test -d $rdir && test -w $rdir" ; then
       [ -n "$(rcmd ls -A $rdir)" ] && { echo "Directory $host:$rdir is not empty"; exit 1; }
    else
+      pdir=$(rcmd dirname $rdir)
+      rcmd "test -d $pdir && test -w $pdir" || dir_error $pdir $host
       rcmd "mkdir $rdir" > /dev/null 2>&1 || { echo "$host: Cannot create $rdir"; exit 1; }
    fi
 fi
