@@ -123,7 +123,7 @@ shopt -u nocasematch
 # 4. reconnect: Automatically establishes the connection if it drops momentarily, saving you from manual unmounting and remounting.
 #
 o_alive="ServerAliveInterval=$aint,ServerAliveCountMax=$acnt"
-options="idmap=user,password_stdin,StrictHostKeyChecking=no"
+options="idmap=user,password_stdin,StrictHostKeyChecking=no,UserKnownHostsFile=/dev/null"
 options="$options,cache=yes,kernel_cache,compression=no"
 options="$options,auto_cache,Ciphers=aes128-gcm@openssh.com"
 options="$options,reconnect"
