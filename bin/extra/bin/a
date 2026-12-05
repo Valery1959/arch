@@ -17,25 +17,6 @@ if [[ $arg =~ ^[+-]?[0-9]+\.?[0-9]*$ ]] ; then
   [ -z $s ] && { echo "Argument should be in range <0;1] or [5;30]"; exit 1; }
 
   echo "Changing $m to \"$arg\""; sed -i -e "s/^$s*.=.*/$s = $arg/g" $cfg
-elif [[ $arg == cc ]] ; then
-  str='import.*~/\.config/alacritty/themes/themes/'
-  theme_current=$(grep -E  "^\s*$str" $cfg | sed -e 's|^.*/||g' -e 's/".*$//g' | cut -d. -f1)
-  theme_array=( $(grep -E "^#\s*$str" $cfg | sed -e 's|^.*/||g' -e 's/".*$//g') )
-  for ind in ${!theme_array[@]}; do
-    t=$(echo ${theme_array[ind]} | cut -d. -f1)
-    ((i=ind+1))
-    printf "%s | %s\n" $i $t
-  done
- 
-  typeset -i line=0
-  printf "%s\n" "-----------------------------"
-  printf "%s\n" "Current theme: $theme_current"
-  printf "%s"   "Choose  theme: "; read line
-  [ $line -le 0 ] || [ $line -gt ${#theme_array[@]} ] &&  { echo "$line does not exist"; exit 1; }
-  ((line--)); theme=${theme_array[line]}; [ -z "$theme" ] && { echo "Cannot get theme from line $line"; exit 1; }
-
-  t=$(echo ${theme} | cut -d. -f1); echo "Changing theme to $t"
-  sed -i -e 's|^'$str'.*|import = [ "~/.config/alacritty/themes/themes/'$theme'" ]|g' $cfg
 else
   font_current=$(grep -E "^normal\s*.*family\s*.*" $cfg | awk -F"\"" '{ print $2 }')
 
