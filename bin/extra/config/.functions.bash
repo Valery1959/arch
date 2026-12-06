@@ -23,6 +23,8 @@ ___fuzzy_search_dir___() {
 
 # change current directory / edit file / view file dependencies
 ccd() {
+  [ -z "$1" ] || { cd "$1"; shift; }
+
   d=$(___fuzzy_search_dir___ $@); [ -z $d ] && return
 
   [ -d "$d" ] && { builtin cd -- $d; return; }
@@ -62,7 +64,7 @@ rff() {
 }
 
 cdp() {
-  cd /shared/projects; ccd $1; nvim .
+  ccd /shared/projects $1; nvim .
 }
 
 y() {
@@ -74,3 +76,92 @@ y() {
   fi
   rm -f -- "$tmp"
 }
+
+# Change theme in Konsole, Kitty, and Alacritty
+cct() {
+
+   [[ -z "$__ktp_current_terminal" ]] || [[ -z "$@" ]] && return 0
+
+   case "$__ktp_current_terminal" in
+      konsole)
+         local prof_name=""
+         local sync_all="false"
+         for arg in "$@"; do
+            case "${arg}" in
+               --all|-a) sync_all="true" ;;
+               *) prof_name="${arg}" ;;
+            esac
+         done
+
+         if [ ! -f $HOME/.local/share/konsole/${prof_name}.profile ] ; then
+            echo "Usage: cct <profile name> [--all|-a]"; return 1
+         fi
+
+         # switch active tab or --all tabs/windows via D-Bus
+         local qdbus_cmd=$(command -v qdbus6 || command -v qdbus);  [ -z "$qdbus_cmd" ] && return 1
+         local qsess_cmd="org.kde.konsole.Session.setProfile"
+
+         if [[ "$sync_all" == "true" ]]; then
+            local svc sess
+            for svc in $("$qdbus_cmd" 2>/dev/null | grep 'org.kde.konsole'); do
+               for sess in $("$qdbus_cmd" "$svc" 2>/dev/null | grep -E '^/Sessions/[0-9]+$'); do
+                  "$qdbus_cmd" "$svc" "$sess" $qsess_cmd "$prof_name" &>/dev/null
+               done
+            done
+         elif [[ -n "$KONSOLE_DBUS_SERVICE" && -n "$KONSOLE_DBUS_SESSION" ]]; then
+            "$qdbus_cmd" "$KONSOLE_DBUS_SERVICE" "$KONSOLE_DBUS_SESSION" $qsess_cmd "$prof_name" &>/dev/null
+         fi
+
+         if [[ -f "$HOME/.config/konsolerc" ]]; then
+            sed -i "s|^DefaultProfile=.*|DefaultProfile=${prof_name}.profile|g" "$HOME/.config/konsolerc"
+         fi ;;
+      kitty)
+        local kitty_profile=""
+        case "$1" in
+           Breeze)                kitty_profile="Konsole Breeze Dark." ;;
+           Campbell|Catppuccin-*) kitty_profile="$1" ;;
+           *)    echo "Usage: cct <profile name>"; return 1 ;;
+        esac
+        kitten themes --reload-in=all "$kitty_profile" &>/dev/null ;;
+      alacritty)
+         local config_file="$HOME/.config/alacritty/alacritty.toml"
+         local themes_dir=".config/alacritty/themes/themes"
+         [ -f "$config_file" ]                || { echo "Missing $config_file file"; return 1; }
+         [ -f "$HOME/$themes_dir/${1}.toml" ] || { echo "Usage: cct <profile name>"; return 1; }
+         sed -i "s|$themes_dir/[^/]*.toml|$themes_dir/${1}.toml|g" "$config_file" ;;
+   esac
+}
+
+# get all konsile profiles installed
+_cct_konsole_profiles__() {
+  \ls -1 $HOME/.local/share/konsole | grep -E "^.*\.profile$" | sed 's/\.[^.]*$//'
+}
+
+# Change terminal theme completions
+_cct_theme_completions() {
+   # Identify terminal
+   local termn=""; local emsg=""; local procs=(); local ptree=$(pstree -s -A $$)
+   IFS='|' read -ra procs <<< "${ptree//---/|}"
+   for proc in "${procs[@]}"
+   do
+      case $proc in
+         alacritty|konsole|kitty) termn="$proc" ;;
+         tmux*)              emsg=" under tmux" ;;
+      esac
+   done
+   [[ -z "$termn" ]] && { echo "cannot identify terminal$emsg"; return 0; }
+
+   local cur="${COMP_WORDS[COMP_CWORD]}"
+   if [[ $COMP_CWORD -le 2 ]]; then
+      case "$termn" in
+         konsole)   words="$(_cct_konsole_profiles__) --all" ;;
+         kitty)     words="$(_cct_konsole_profiles__ | grep -E '^Breeze$|^Campbell$|^Catppuccin-.*$')" ;;
+         alacritty) bind 'set completion-query-items 200'
+                    bind 'set page-completions off'
+                    words=$(\ls -1 $HOME/.config/alacritty/themes/themes | sed 's/\.[^.]*$//') ;;
+      esac
+      COMPREPLY=($(compgen -W "$words" -- "$cur"))
+      __ktp_current_terminal=$termn
+   fi
+}
+complete -F _cct_theme_completions cct
