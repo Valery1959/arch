@@ -80,9 +80,9 @@ y() {
 # Change theme in Konsole, Kitty, and Alacritty
 cct() {
 
-   [[ -z "$__ktp_current_terminal" ]] || [[ -z "$@" ]] && return 0
+   [[ -z "$__ctp_current_terminal__" ]] || [[ -z "$@" ]] && return 0
 
-   case "$__ktp_current_terminal" in
+   case "$__ctp_current_terminal__" in
       konsole)
          local prof_name=""
          local sync_all="false"
@@ -132,14 +132,21 @@ cct() {
    esac
 }
 
-# get all konsile profiles installed
-_cct_konsole_profiles__() {
-  \ls -1 $HOME/.local/share/konsole | grep -E "^.*\.profile$" | sed 's/\.[^.]*$//'
-}
+# Define and overwrite prompt, identify and export terminal
+__cct_identify_prompt_terminal__() {
 
-# Change terminal theme completions
-_cct_theme_completions() {
-   # Identify terminal
+   local c_white='\[\e[00;37m\]'; local c_green='\[\e[01;32m\]'; local c_blue='\[\e[01;34m\]'
+   local e='\[\e[00m\]' # reset
+
+   if [ -n "$SSH_CLIENT" ] || [ -n "$SSH_TTY" ]; then
+     export PS1="$c_green\u@\h$e: $c_blue\w$e\$ "
+     return 0
+   fi
+
+   export PS1="$c_white\u@\h$e: $c_blue\w$e\$ "
+
+   [ -z "$__ctp_current_terminal__" ] || return 0
+
    local termn=""; local emsg=""; local procs=(); local ptree=$(pstree -s -A $$)
    IFS='|' read -ra procs <<< "${ptree//---/|}"
    for proc in "${procs[@]}"
@@ -151,9 +158,21 @@ _cct_theme_completions() {
    done
    [[ -z "$termn" ]] && { echo "cannot identify terminal$emsg"; return 0; }
 
+   export __ctp_current_terminal__=$termn
+
+   complete -F _cct_theme_completions cct
+}
+
+# get all konsile profiles installed
+_cct_konsole_profiles__() {
+  \ls -1 $HOME/.local/share/konsole | grep -E "^.*\.profile$" | sed 's/\.[^.]*$//'
+}
+
+# Change terminal theme completions
+_cct_theme_completions() {
    local cur="${COMP_WORDS[COMP_CWORD]}"
    if [[ $COMP_CWORD -le 2 ]]; then
-      case "$termn" in
+      case "$__ctp_current_terminal__" in
          konsole)   words="$(_cct_konsole_profiles__) --all" ;;
          kitty)     words="$(_cct_konsole_profiles__ | grep -E '^Breeze$|^Campbell$|^Catppuccin-.*$')" ;;
          alacritty) bind 'set completion-query-items 200'
@@ -161,7 +180,9 @@ _cct_theme_completions() {
                     words=$(\ls -1 $HOME/.config/alacritty/themes/themes | sed 's/\.[^.]*$//') ;;
       esac
       COMPREPLY=($(compgen -W "$words" -- "$cur"))
-      __ktp_current_terminal=$termn
    fi
 }
-complete -F _cct_theme_completions cct
+
+__cct_identify_prompt_terminal__
+
+#complete -F _cct_theme_completions cct

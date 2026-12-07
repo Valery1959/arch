@@ -29,14 +29,5 @@ bindings = [ { key = "F11", action = "ToggleFullscreen" } ]
 [general]
 live_config_reload = true
 
-# import = [ "~/.config/alacritty/themes/themes/alabaster_dark.toml" ]
-# import = [ "~/.config/alacritty/themes/themes/alacritty_0_12.toml" ]
-# import = [ "~/.config/alacritty/themes/themes/ashes_dark.toml" ]
-# import = [ "~/.config/alacritty/themes/themes/ayu_dark.toml" ]
-# import = [ "~/.config/alacritty/themes/themes/breeze.toml" ]
-# import = [ "~/.config/alacritty/themes/themes/catppuccin_mocha.toml" ]
-# import = [ "~/.config/alacritty/themes/themes/catppuccin_macchiato.toml" ]
-# import = [ "~/.config/alacritty/themes/themes/dark_pastels.toml" ]
-# import = [ "~/.config/alacritty/themes/themes/tokyo-night.toml" ]
 import = [ "~/.config/alacritty/themes/themes/breeze.toml" ]
 
